@@ -1,0 +1,1388 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="VVF Materiali">
+    <title>VVF Lentini - Gestione Bombole e Maschere</title>
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png">
+    <link rel="manifest" href="manifest.json">
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&family=Outfit:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #0ea5e9;
+            --primary-dark: #0284c7;
+            --secondary: #06b6d4;
+            --background: #0f172a;
+            --surface: #1e293b;
+            --surface-light: #334155;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --border: #475569;
+        }
+        
+        * { 
+            margin: 0; 
+            padding: 0; 
+            box-sizing: border-box; 
+        }
+        
+        body { 
+            font-family: 'Outfit', sans-serif;
+            background: var(--background);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 0;
+            overflow-x: hidden;
+        }
+        
+        /* Background Pattern */
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                linear-gradient(45deg, transparent 48%, rgba(14, 165, 233, 0.03) 50%, transparent 52%),
+                linear-gradient(-45deg, transparent 48%, rgba(6, 182, 212, 0.03) 50%, transparent 52%);
+            background-size: 60px 60px;
+            z-index: 0;
+            pointer-events: none;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 1rem;
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--surface) 0%, var(--surface-light) 100%);
+            border-bottom: 2px solid var(--primary);
+            padding: 1.5rem 0;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+        }
+        
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 1rem;
+        }
+        
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .header-icon {
+            font-size: 2.5rem;
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .header-text h1 {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.75rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            background: linear-gradient(135deg, var(--primary) 0%, var(--secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        
+        .header-text p {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+        
+        .sync-status {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            background: rgba(14, 165, 233, 0.1);
+            padding: 0.75rem 1.25rem;
+            border-radius: 50px;
+            border: 1px solid var(--primary);
+        }
+        
+        .sync-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: var(--success);
+            box-shadow: 0 0 10px var(--success);
+            animation: blink 2s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+        
+        .sync-dot.syncing {
+            background: var(--warning);
+            box-shadow: 0 0 10px var(--warning);
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        
+        .sync-dot.offline {
+            background: var(--danger);
+            box-shadow: 0 0 10px var(--danger);
+        }
+        
+        .sync-text {
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        /* Stats Dashboard */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+        
+        .stat-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 1.5rem;
+            position: relative;
+            overflow: hidden;
+            transition: all 0.3s ease;
+        }
+        
+        .stat-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(14, 165, 233, 0.2);
+            border-color: var(--primary);
+        }
+        
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1rem;
+        }
+        
+        .stat-label {
+            font-size: 0.875rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .stat-icon {
+            font-size: 1.5rem;
+            opacity: 0.6;
+        }
+        
+        .stat-values {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 1rem;
+        }
+        
+        .stat-value {
+            flex: 1;
+        }
+        
+        .stat-number {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 2.5rem;
+            font-weight: 700;
+            line-height: 1;
+        }
+        
+        .stat-subtitle {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-top: 0.25rem;
+        }
+        
+        .stat-difference {
+            text-align: right;
+        }
+        
+        .difference-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.5rem 0.75rem;
+            border-radius: 0.5rem;
+            font-weight: 700;
+            font-size: 1.25rem;
+            font-family: 'Rajdhani', sans-serif;
+        }
+        
+        .difference-badge.positive {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+        
+        .difference-badge.neutral {
+            background: rgba(148, 163, 184, 0.2);
+            color: var(--text-muted);
+            border: 1px solid var(--border);
+        }
+        
+        .difference-badge.negative {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+        
+        /* Navigation Tabs */
+        .nav-tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin: 2rem 0;
+            overflow-x: auto;
+            padding-bottom: 0.5rem;
+        }
+        
+        .nav-tab {
+            flex: 1;
+            min-width: 120px;
+            padding: 1rem 1.5rem;
+            background: var(--surface);
+            border: 2px solid var(--border);
+            border-radius: 0.75rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .nav-tab::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(14, 165, 233, 0.3), transparent);
+            transition: left 0.5s ease;
+        }
+        
+        .nav-tab:hover::before {
+            left: 100%;
+        }
+        
+        .nav-tab:hover {
+            border-color: var(--primary);
+            color: var(--text);
+        }
+        
+        .nav-tab.active {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            border-color: var(--primary);
+            color: white;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.4);
+        }
+        
+        /* Content Section */
+        .content-section {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 1rem;
+            padding: 2rem;
+            margin-bottom: 2rem;
+            min-height: 400px;
+        }
+        
+        .section-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 1.5rem;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+        
+        .section-icon {
+            font-size: 2rem;
+        }
+        
+        /* Forms */
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .form-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .form-input, .form-select {
+            padding: 0.875rem 1rem;
+            background: var(--background);
+            border: 2px solid var(--border);
+            border-radius: 0.5rem;
+            color: var(--text);
+            font-size: 1rem;
+            font-family: 'Outfit', sans-serif;
+            transition: all 0.3s ease;
+        }
+        
+        .form-input:focus, .form-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(14, 165, 233, 0.1);
+        }
+        
+        .form-input::placeholder {
+            color: var(--text-muted);
+            opacity: 0.5;
+        }
+        
+        /* Buttons */
+        .btn {
+            padding: 0.875rem 2rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            font-family: 'Rajdhani', sans-serif;
+        }
+        
+        .btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        .btn:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            box-shadow: 0 4px 12px rgba(14, 165, 233, 0.3);
+        }
+        
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(14, 165, 233, 0.4);
+        }
+        
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+        
+        .btn-success:hover {
+            background: #059669;
+            transform: translateY(-2px);
+        }
+        
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+        
+        .btn-danger:hover {
+            background: #dc2626;
+            transform: translateY(-2px);
+        }
+        
+        .btn-secondary {
+            background: var(--surface-light);
+            color: var(--text);
+            border: 2px solid var(--border);
+        }
+        
+        .btn-secondary:hover {
+            border-color: var(--primary);
+            background: var(--surface);
+        }
+        
+        .btn-sm {
+            padding: 0.5rem 1rem;
+            font-size: 0.75rem;
+        }
+        
+        /* Cards */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            gap: 1.5rem;
+            margin-top: 1.5rem;
+        }
+        
+        .card {
+            background: var(--background);
+            border: 1px solid var(--border);
+            border-radius: 0.75rem;
+            padding: 1.5rem;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        
+        .card:hover {
+            border-color: var(--primary);
+            box-shadow: 0 8px 24px rgba(14, 165, 233, 0.15);
+        }
+        
+        .card-title {
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .card-content {
+            display: flex;
+            flex-direction: column;
+            gap: 0.75rem;
+        }
+        
+        .card-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0.5rem 0;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .card-row:last-child {
+            border-bottom: none;
+        }
+        
+        .card-label {
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+        
+        .card-value {
+            font-weight: 700;
+            font-family: 'Rajdhani', sans-serif;
+            font-size: 1.125rem;
+        }
+        
+        .card-actions {
+            display: flex;
+            gap: 0.5rem;
+            margin-top: 1rem;
+        }
+        
+        /* Table */
+        .table-container {
+            overflow-x: auto;
+            margin-top: 1.5rem;
+        }
+        
+        .table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        .table thead {
+            background: var(--background);
+        }
+        
+        .table th {
+            padding: 1rem;
+            text-align: left;
+            font-weight: 600;
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: var(--text-muted);
+            border-bottom: 2px solid var(--border);
+        }
+        
+        .table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        .table tbody tr {
+            transition: background 0.2s ease;
+        }
+        
+        .table tbody tr:hover {
+            background: rgba(14, 165, 233, 0.05);
+        }
+        
+        /* Badges */
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.25rem;
+            padding: 0.375rem 0.75rem;
+            border-radius: 0.375rem;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        
+        .badge-primary {
+            background: rgba(14, 165, 233, 0.2);
+            color: var(--primary);
+            border: 1px solid var(--primary);
+        }
+        
+        .badge-success {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+            border: 1px solid var(--success);
+        }
+        
+        .badge-warning {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+            border: 1px solid var(--warning);
+        }
+        
+        .badge-danger {
+            background: rgba(239, 68, 68, 0.2);
+            color: var(--danger);
+            border: 1px solid var(--danger);
+        }
+        
+        /* Alerts */
+        .alert {
+            padding: 1rem 1.5rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid;
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .alert-info {
+            background: rgba(14, 165, 233, 0.1);
+            border-color: var(--primary);
+            color: var(--text);
+        }
+        
+        .alert-success {
+            background: rgba(16, 185, 129, 0.1);
+            border-color: var(--success);
+            color: var(--text);
+        }
+        
+        .alert-warning {
+            background: rgba(245, 158, 11, 0.1);
+            border-color: var(--warning);
+            color: var(--text);
+        }
+        
+        .alert-icon {
+            font-size: 1.5rem;
+        }
+        
+        /* Utilities */
+        .flex {
+            display: flex;
+            gap: 1rem;
+        }
+        
+        .flex-between {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .mb-1 { margin-bottom: 0.5rem; }
+        .mb-2 { margin-bottom: 1rem; }
+        .mb-3 { margin-bottom: 1.5rem; }
+        .mb-4 { margin-bottom: 2rem; }
+        
+        .mt-1 { margin-top: 0.5rem; }
+        .mt-2 { margin-top: 1rem; }
+        .mt-3 { margin-top: 1.5rem; }
+        .mt-4 { margin-top: 2rem; }
+        
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-muted);
+        }
+        
+        .empty-state-icon {
+            font-size: 4rem;
+            opacity: 0.3;
+            margin-bottom: 1rem;
+        }
+        
+        .empty-state-text {
+            font-size: 1.125rem;
+        }
+        
+        /* Responsive */
+        @media (max-width: 768px) {
+            .header-title {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 0.5rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .nav-tabs {
+                flex-wrap: nowrap;
+            }
+            
+            .card-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        /* Loading Animation */
+        @keyframes shimmer {
+            0% { background-position: -1000px 0; }
+            100% { background-position: 1000px 0; }
+        }
+        
+        .loading {
+            animation: shimmer 2s infinite;
+            background: linear-gradient(90deg, var(--surface) 0%, var(--surface-light) 50%, var(--surface) 100%);
+            background-size: 1000px 100%;
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="header">
+        <div class="container">
+            <div class="header-content">
+                <div class="header-title">
+                    <div class="header-icon">🔥</div>
+                    <div class="header-text">
+                        <h1>VVF Lentini</h1>
+                        <p>Sistema Gestione Bombole e Maschere</p>
+                    </div>
+                </div>
+                <div class="sync-status" id="syncStatus">
+                    <div class="sync-dot" id="syncDot"></div>
+                    <span class="sync-text" id="syncText">Inizializzazione...</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Stats Dashboard -->
+        <div class="stats-grid" id="statsGrid"></div>
+
+        <!-- Navigation -->
+        <div class="nav-tabs" id="navTabs"></div>
+
+        <!-- Content -->
+        <div class="content-section" id="contentSection"></div>
+    </div>
+
+    <script>
+        const FIREBASE_URL = 'https://vvf-bombole-maschere-lentini-default-rtdb.europe-west1.firebasedatabase.app';
+        
+        const app = {
+            data: {
+                inventory: {
+                    bombole: { previste: 0, reali: 0 },
+                    maschere: { previste: 0, reali: 0 }
+                },
+                mezzi: [],
+                movimenti: [],
+                activeTab: 'dashboard',
+                lastSync: null,
+                syncing: false,
+                online: true
+            },
+            
+            async init() {
+                this.render();
+                await this.syncFromCloud();
+                setInterval(() => this.syncFromCloud(), 5000);
+            },
+            
+            async syncFromCloud() {
+                this.data.syncing = true;
+                this.updateSyncStatus();
+                
+                try {
+                    const response = await fetch(`${FIREBASE_URL}/vvf-data.json`);
+                    
+                    if (response.ok) {
+                        const cloudData = await response.json();
+                        
+                        if (cloudData) {
+                            this.data.inventory = cloudData.inventory || { bombole: { previste: 0, reali: 0 }, maschere: { previste: 0, reali: 0 } };
+                            this.data.mezzi = cloudData.mezzi || [];
+                            this.data.movimenti = cloudData.movimenti || [];
+                            this.saveLocal();
+                        }
+                        
+                        this.data.online = true;
+                        this.data.lastSync = new Date();
+                    }
+                } catch (error) {
+                    console.log('Modalità offline');
+                    this.loadLocal();
+                    this.data.online = false;
+                }
+                
+                this.data.syncing = false;
+                this.updateSyncStatus();
+                this.renderStats();
+            },
+            
+            async saveToCloud() {
+                const dataToSave = {
+                    inventory: this.data.inventory,
+                    mezzi: this.data.mezzi,
+                    movimenti: this.data.movimenti,
+                    lastUpdate: new Date().toISOString()
+                };
+                
+                try {
+                    await fetch(`${FIREBASE_URL}/vvf-data.json`, {
+                        method: 'PUT',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(dataToSave)
+                    });
+                    this.data.online = true;
+                    this.saveLocal();
+                } catch (error) {
+                    console.log('Salvataggio locale');
+                    this.saveLocal();
+                    this.data.online = false;
+                }
+                
+                await this.syncFromCloud();
+            },
+            
+            saveLocal() {
+                try {
+                    localStorage.setItem('vvf-bombole-data', JSON.stringify({
+                        inventory: this.data.inventory,
+                        mezzi: this.data.mezzi,
+                        movimenti: this.data.movimenti
+                    }));
+                } catch (e) {}
+            },
+            
+            loadLocal() {
+                try {
+                    const data = JSON.parse(localStorage.getItem('vvf-bombole-data') || '{}');
+                    this.data.inventory = data.inventory || { bombole: { previste: 0, reali: 0 }, maschere: { previste: 0, reali: 0 } };
+                    this.data.mezzi = data.mezzi || [];
+                    this.data.movimenti = data.movimenti || [];
+                } catch (e) {}
+            },
+            
+            updateSyncStatus() {
+                const dot = document.getElementById('syncDot');
+                const text = document.getElementById('syncText');
+                
+                if (!dot || !text) return;
+                
+                if (this.data.syncing) {
+                    dot.className = 'sync-dot syncing';
+                    text.textContent = 'Sincronizzazione...';
+                } else if (this.data.online) {
+                    dot.className = 'sync-dot';
+                    text.textContent = this.data.lastSync ? 'Online • ' + this.data.lastSync.toLocaleTimeString('it-IT') : 'Online';
+                } else {
+                    dot.className = 'sync-dot offline';
+                    text.textContent = 'Offline';
+                }
+            },
+            
+            render() {
+                this.renderStats();
+                this.renderTabs();
+                this.renderContent();
+            },
+            
+            renderStats() {
+                const statsGrid = document.getElementById('statsGrid');
+                if (!statsGrid) return;
+                
+                const bombDiff = this.data.inventory.bombole.reali - this.data.inventory.bombole.previste;
+                const maskDiff = this.data.inventory.maschere.reali - this.data.inventory.maschere.previste;
+                
+                const getBadgeClass = (diff) => {
+                    if (diff > 0) return 'positive';
+                    if (diff < 0) return 'negative';
+                    return 'neutral';
+                };
+                
+                const getSymbol = (diff) => {
+                    if (diff > 0) return '+';
+                    if (diff < 0) return '';
+                    return '±';
+                };
+                
+                statsGrid.innerHTML = `
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Bombole</span>
+                            <span class="stat-icon">⚙️</span>
+                        </div>
+                        <div class="stat-values">
+                            <div class="stat-value">
+                                <div class="stat-number" style="color: var(--text-muted);">${this.data.inventory.bombole.previste}</div>
+                                <div class="stat-subtitle">Previste</div>
+                            </div>
+                            <div class="stat-value">
+                                <div class="stat-number" style="color: var(--primary);">${this.data.inventory.bombole.reali}</div>
+                                <div class="stat-subtitle">Reali</div>
+                            </div>
+                            <div class="stat-difference">
+                                <div class="difference-badge ${getBadgeClass(bombDiff)}">
+                                    ${getSymbol(bombDiff)}${bombDiff}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Maschere</span>
+                            <span class="stat-icon">🎭</span>
+                        </div>
+                        <div class="stat-values">
+                            <div class="stat-value">
+                                <div class="stat-number" style="color: var(--text-muted);">${this.data.inventory.maschere.previste}</div>
+                                <div class="stat-subtitle">Previste</div>
+                            </div>
+                            <div class="stat-value">
+                                <div class="stat-number" style="color: var(--secondary);">${this.data.inventory.maschere.reali}</div>
+                                <div class="stat-subtitle">Reali</div>
+                            </div>
+                            <div class="stat-difference">
+                                <div class="difference-badge ${getBadgeClass(maskDiff)}">
+                                    ${getSymbol(maskDiff)}${maskDiff}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Mezzi</span>
+                            <span class="stat-icon">🚒</span>
+                        </div>
+                        <div class="stat-values">
+                            <div class="stat-value">
+                                <div class="stat-number" style="color: var(--success);">${this.data.mezzi.length}</div>
+                                <div class="stat-subtitle">Totali</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="stat-card">
+                        <div class="stat-header">
+                            <span class="stat-label">Movimenti</span>
+                            <span class="stat-icon">📋</span>
+                        </div>
+                        <div class="stat-values">
+                            <div class="stat-value">
+                                <div class="stat-number" style="color: var(--warning);">${this.data.movimenti.length}</div>
+                                <div class="stat-subtitle">Registrati</div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            },
+            
+            renderTabs() {
+                const tabs = [
+                    { id: 'dashboard', label: '📊 Dashboard', icon: '📊' },
+                    { id: 'mezzi', label: '🚒 Mezzi', icon: '🚒' },
+                    { id: 'invio', label: '📤 Invio', icon: '📤' },
+                    { id: 'carico', label: '📥 Carico', icon: '📥' },
+                    { id: 'storico', label: '📋 Storico', icon: '📋' }
+                ];
+                
+                document.getElementById('navTabs').innerHTML = tabs.map(tab => `
+                    <button class="nav-tab ${this.data.activeTab === tab.id ? 'active' : ''}" 
+                            onclick="app.switchTab('${tab.id}')">
+                        ${tab.icon} ${tab.label.split(' ')[1]}
+                    </button>
+                `).join('');
+            },
+            
+            switchTab(tab) {
+                this.data.activeTab = tab;
+                this.render();
+            },
+            
+            renderContent() {
+                const method = 'render' + this.data.activeTab.charAt(0).toUpperCase() + this.data.activeTab.slice(1);
+                document.getElementById('contentSection').innerHTML = this[method]();
+            },
+            
+            renderDashboard() {
+                return `
+                    <h2 class="section-title">
+                        <span class="section-icon">📊</span>
+                        Configurazione Iniziale
+                    </h2>
+                    
+                    ${!this.data.online ? 
+                        '<div class="alert alert-warning"><span class="alert-icon">⚠️</span><div><strong>Modalità Offline</strong><br>I dati verranno sincronizzati quando tornerai online.</div></div>' : 
+                        '<div class="alert alert-info"><span class="alert-icon">☁️</span><div><strong>Connesso al Cloud</strong><br>Tutti i dispositivi vedono gli stessi dati in tempo reale.</div></div>'
+                    }
+                    
+                    <div class="card-grid">
+                        <div class="card">
+                            <div class="card-title">⚙️ Bombole</div>
+                            <div class="form-group mb-2">
+                                <label class="form-label">Quantità Prevista</label>
+                                <input type="number" id="bombole-previste" class="form-input" 
+                                       value="${this.data.inventory.bombole.previste}" placeholder="0">
+                            </div>
+                            <div class="form-group mb-2">
+                                <label class="form-label">Quantità Reale</label>
+                                <input type="number" id="bombole-reali" class="form-input" 
+                                       value="${this.data.inventory.bombole.reali}" placeholder="0">
+                            </div>
+                            <button class="btn btn-primary" onclick="app.updateInventory('bombole')" style="width:100%">
+                                Aggiorna Bombole
+                            </button>
+                        </div>
+                        
+                        <div class="card">
+                            <div class="card-title">🎭 Maschere</div>
+                            <div class="form-group mb-2">
+                                <label class="form-label">Quantità Prevista</label>
+                                <input type="number" id="maschere-previste" class="form-input" 
+                                       value="${this.data.inventory.maschere.previste}" placeholder="0">
+                            </div>
+                            <div class="form-group mb-2">
+                                <label class="form-label">Quantità Reale</label>
+                                <input type="number" id="maschere-reali" class="form-input" 
+                                       value="${this.data.inventory.maschere.reali}" placeholder="0">
+                            </div>
+                            <button class="btn btn-primary" onclick="app.updateInventory('maschere')" style="width:100%">
+                                Aggiorna Maschere
+                            </button>
+                        </div>
+                    </div>
+                `;
+            },
+            
+            async updateInventory(tipo) {
+                const previste = parseInt(document.getElementById(`${tipo}-previste`).value) || 0;
+                const reali = parseInt(document.getElementById(`${tipo}-reali`).value) || 0;
+                
+                this.data.inventory[tipo].previste = previste;
+                this.data.inventory[tipo].reali = reali;
+                
+                await this.saveToCloud();
+                alert(`✅ Inventario ${tipo} aggiornato!`);
+            },
+            
+            renderMezzi() {
+                return `
+                    <h2 class="section-title">
+                        <span class="section-icon">🚒</span>
+                        Gestione Mezzi
+                    </h2>
+                    
+                    <div class="card mb-3">
+                        <div class="card-title">➕ Nuovo Mezzo</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Nome Mezzo</label>
+                                <input type="text" id="mezzo-nome" class="form-input" placeholder="Es: APS 001">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Bombole Previste</label>
+                                <input type="number" id="mezzo-bombole" class="form-input" placeholder="0">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Maschere Previste</label>
+                                <input type="number" id="mezzo-maschere" class="form-input" placeholder="0">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary mt-2" onclick="app.addMezzo()">Aggiungi Mezzo</button>
+                    </div>
+                    
+                    ${this.data.mezzi.length === 0 ? 
+                        '<div class="empty-state"><div class="empty-state-icon">🚒</div><div class="empty-state-text">Nessun mezzo configurato</div></div>' :
+                        `<div class="card-grid">
+                            ${this.data.mezzi.map(m => `
+                                <div class="card">
+                                    <div class="card-title">${m.nome}</div>
+                                    <div class="card-content">
+                                        <div class="card-row">
+                                            <span class="card-label">⚙️ Bombole</span>
+                                            <span class="card-value">${m.bombole}</span>
+                                        </div>
+                                        <div class="card-row">
+                                            <span class="card-label">🎭 Maschere</span>
+                                            <span class="card-value">${m.maschere}</span>
+                                        </div>
+                                    </div>
+                                    <div class="card-actions">
+                                        <button class="btn btn-secondary btn-sm" onclick="app.editMezzo('${m.id}')" style="flex:1">✏️ Modifica</button>
+                                        <button class="btn btn-danger btn-sm" onclick="app.deleteMezzo('${m.id}')">🗑️</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>`
+                    }
+                `;
+            },
+            
+            async addMezzo() {
+                const nome = document.getElementById('mezzo-nome').value.trim();
+                const bombole = parseInt(document.getElementById('mezzo-bombole').value) || 0;
+                const maschere = parseInt(document.getElementById('mezzo-maschere').value) || 0;
+                
+                if (!nome) {
+                    alert('⚠️ Inserisci il nome del mezzo!');
+                    return;
+                }
+                
+                this.data.mezzi.push({
+                    id: Date.now().toString(),
+                    nome: nome,
+                    bombole: bombole,
+                    maschere: maschere
+                });
+                
+                await this.saveToCloud();
+                this.render();
+            },
+            
+            async editMezzo(id) {
+                const mezzo = this.data.mezzi.find(m => m.id === id);
+                if (!mezzo) return;
+                
+                const newNome = prompt('Modifica nome mezzo:', mezzo.nome);
+                if (!newNome || !newNome.trim()) return;
+                
+                const newBombole = prompt('Modifica bombole previste:', mezzo.bombole);
+                if (newBombole === null) return;
+                
+                const newMaschere = prompt('Modifica maschere previste:', mezzo.maschere);
+                if (newMaschere === null) return;
+                
+                mezzo.nome = newNome.trim();
+                mezzo.bombole = parseInt(newBombole) || 0;
+                mezzo.maschere = parseInt(newMaschere) || 0;
+                
+                await this.saveToCloud();
+                this.render();
+            },
+            
+            async deleteMezzo(id) {
+                if (!confirm('Sei sicuro di voler eliminare questo mezzo?')) return;
+                
+                this.data.mezzi = this.data.mezzi.filter(m => m.id !== id);
+                await this.saveToCloud();
+                this.render();
+            },
+            
+            renderInvio() {
+                return `
+                    <h2 class="section-title">
+                        <span class="section-icon">📤</span>
+                        Invio Materiale in Centrale
+                    </h2>
+                    
+                    <div class="card">
+                        <div class="card-title">📝 Registra Invio</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Turno</label>
+                                <select id="invio-turno" class="form-select">
+                                    <option value="">-- Seleziona Turno --</option>
+                                    <option value="A">Turno A</option>
+                                    <option value="B">Turno B</option>
+                                    <option value="C">Turno C</option>
+                                    <option value="D">Turno D</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Bombole</label>
+                                <input type="number" id="invio-bombole" class="form-input" placeholder="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Maschere</label>
+                                <input type="number" id="invio-maschere" class="form-input" placeholder="0" min="0">
+                            </div>
+                        </div>
+                        <button class="btn btn-primary mt-2" onclick="app.registraInvio()" style="width:100%">
+                            📤 Registra Invio
+                        </button>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <span class="alert-icon">ℹ️</span>
+                        <div>
+                            <strong>Giacenza attuale:</strong><br>
+                            Bombole: ${this.data.inventory.bombole.reali} • Maschere: ${this.data.inventory.maschere.reali}
+                        </div>
+                    </div>
+                `;
+            },
+            
+            async registraInvio() {
+                const turno = document.getElementById('invio-turno').value;
+                const bombole = parseInt(document.getElementById('invio-bombole').value) || 0;
+                const maschere = parseInt(document.getElementById('invio-maschere').value) || 0;
+                
+                if (!turno) {
+                    alert('⚠️ Seleziona un turno!');
+                    return;
+                }
+                
+                if (bombole === 0 && maschere === 0) {
+                    alert('⚠️ Inserisci almeno una quantità!');
+                    return;
+                }
+                
+                if (bombole > this.data.inventory.bombole.reali) {
+                    alert('⚠️ Bombole insufficienti in magazzino!');
+                    return;
+                }
+                
+                if (maschere > this.data.inventory.maschere.reali) {
+                    alert('⚠️ Maschere insufficienti in magazzino!');
+                    return;
+                }
+                
+                this.data.inventory.bombole.reali -= bombole;
+                this.data.inventory.maschere.reali -= maschere;
+                
+                this.data.movimenti.unshift({
+                    id: Date.now().toString(),
+                    tipo: 'invio',
+                    turno: turno,
+                    bombole: bombole,
+                    maschere: maschere,
+                    data: new Date().toISOString()
+                });
+                
+                await this.saveToCloud();
+                alert('✅ Invio registrato con successo!');
+                this.render();
+            },
+            
+            renderCarico() {
+                return `
+                    <h2 class="section-title">
+                        <span class="section-icon">📥</span>
+                        Carico Materiale da Centrale
+                    </h2>
+                    
+                    <div class="card">
+                        <div class="card-title">📝 Registra Carico</div>
+                        <div class="form-grid">
+                            <div class="form-group">
+                                <label class="form-label">Turno</label>
+                                <select id="carico-turno" class="form-select">
+                                    <option value="">-- Seleziona Turno --</option>
+                                    <option value="A">Turno A</option>
+                                    <option value="B">Turno B</option>
+                                    <option value="C">Turno C</option>
+                                    <option value="D">Turno D</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Bombole</label>
+                                <input type="number" id="carico-bombole" class="form-input" placeholder="0" min="0">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Maschere</label>
+                                <input type="number" id="carico-maschere" class="form-input" placeholder="0" min="0">
+                            </div>
+                        </div>
+                        <button class="btn btn-success mt-2" onclick="app.registraCarico()" style="width:100%">
+                            📥 Registra Carico
+                        </button>
+                    </div>
+                    
+                    <div class="alert alert-info mt-3">
+                        <span class="alert-icon">ℹ️</span>
+                        <div>
+                            <strong>Giacenza attuale:</strong><br>
+                            Bombole: ${this.data.inventory.bombole.reali} • Maschere: ${this.data.inventory.maschere.reali}
+                        </div>
+                    </div>
+                `;
+            },
+            
+            async registraCarico() {
+                const turno = document.getElementById('carico-turno').value;
+                const bombole = parseInt(document.getElementById('carico-bombole').value) || 0;
+                const maschere = parseInt(document.getElementById('carico-maschere').value) || 0;
+                
+                if (!turno) {
+                    alert('⚠️ Seleziona un turno!');
+                    return;
+                }
+                
+                if (bombole === 0 && maschere === 0) {
+                    alert('⚠️ Inserisci almeno una quantità!');
+                    return;
+                }
+                
+                this.data.inventory.bombole.reali += bombole;
+                this.data.inventory.maschere.reali += maschere;
+                
+                this.data.movimenti.unshift({
+                    id: Date.now().toString(),
+                    tipo: 'carico',
+                    turno: turno,
+                    bombole: bombole,
+                    maschere: maschere,
+                    data: new Date().toISOString()
+                });
+                
+                await this.saveToCloud();
+                alert('✅ Carico registrato con successo!');
+                this.render();
+            },
+            
+            renderStorico() {
+                return `
+                    <h2 class="section-title">
+                        <span class="section-icon">📋</span>
+                        Storico Movimenti
+                    </h2>
+                    
+                    ${this.data.movimenti.length === 0 ? 
+                        '<div class="empty-state"><div class="empty-state-icon">📋</div><div class="empty-state-text">Nessun movimento registrato</div></div>' :
+                        `<div class="table-container">
+                            <table class="table">
+                                <thead>
+                                    <tr>
+                                        <th>Data/Ora</th>
+                                        <th>Tipo</th>
+                                        <th>Turno</th>
+                                        <th>Bombole</th>
+                                        <th>Maschere</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${this.data.movimenti.map(m => `
+                                        <tr>
+                                            <td>${new Date(m.data).toLocaleString('it-IT')}</td>
+                                            <td>
+                                                <span class="badge ${m.tipo === 'invio' ? 'badge-warning' : 'badge-success'}">
+                                                    ${m.tipo === 'invio' ? '📤 Invio' : '📥 Carico'}
+                                                </span>
+                                            </td>
+                                            <td><span class="badge badge-primary">Turno ${m.turno}</span></td>
+                                            <td>${m.bombole > 0 ? `<strong>${m.tipo === 'invio' ? '-' : '+'}${m.bombole}</strong> ⚙️` : '-'}</td>
+                                            <td>${m.maschere > 0 ? `<strong>${m.tipo === 'invio' ? '-' : '+'}${m.maschere}</strong> 🎭` : '-'}</td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>`
+                    }
+                `;
+            }
+        };
+        
+        window.app = app;
+        app.init();
+    </script>
+</body>
+</html>
